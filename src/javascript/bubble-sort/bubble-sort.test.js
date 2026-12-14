@@ -11,6 +11,4 @@ test("bubble sort - JavaScript", () => {
     const values = [3, 1, 2];
     bubbleSort(values);
     assert.deepEqual(values, [3, 1, 2]);
-
-    console.log("Bubble sort (JavaScript): passed");
 });
