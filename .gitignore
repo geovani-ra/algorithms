@@ -1,0 +1,21 @@
+# Dependencies and build output
+vendor/
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# C#
+**/bin/
+**/obj/
+
+# IDEs
+.vscode/*
+!.vscode/tasks.json
+.idea/
+
+# Environment
+.env

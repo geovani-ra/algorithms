@@ -1,0 +1,56 @@
+name: algorithms
+
+services:
+  php:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    working_dir: /workspace/src/php
+    volumes:
+      - .:/workspace
+      - php_vendor:/workspace/src/php/vendor
+      - composer_cache:/tmp/composer-cache
+    environment:
+      COMPOSER_CACHE_DIR: /tmp/composer-cache
+
+  javascript:
+    image: node:26.0.0-bookworm-slim
+    working_dir: /workspace/src/javascript
+    volumes:
+      - .:/workspace
+      - javascript_node_modules:/workspace/src/javascript/node_modules
+
+  typescript:
+    image: node:26.0.0-bookworm-slim
+    working_dir: /workspace/src/typescript
+    volumes:
+      - .:/workspace
+      - typescript_node_modules:/workspace/src/typescript/node_modules
+
+  csharp:
+    image: mcr.microsoft.com/dotnet/sdk:10.0.100
+    working_dir: /workspace/src/csharp
+    environment:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    volumes:
+      - .:/workspace
+      - nuget_cache:/root/.nuget/packages
+
+  python:
+    image: python:3.15.0-slim-bookworm
+    working_dir: /workspace/src/python
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - .:/workspace
+      - pip_cache:/root/.cache/pip
+
+volumes:
+  php_vendor:
+  composer_cache:
+  javascript_node_modules:
+  typescript_node_modules:
+  nuget_cache:
+  pip_cache:

@@ -1,0 +1,106 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Test PHP",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "run",
+                "--rm",
+                "php",
+                "php",
+                "bubble-sort/bubble-sort.test.php"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Test JavaScript",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "run",
+                "--rm",
+                "javascript",
+                "sh",
+                "-lc",
+                "npm ci && npm test"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Test TypeScript",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "run",
+                "--rm",
+                "typescript",
+                "sh",
+                "-lc",
+                "npm ci && npm test"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Test Python",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "run",
+                "--rm",
+                "python",
+                "python",
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "bubble-sort",
+                "-p",
+                "test_*.py"
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Test C#",
+            "type": "process",
+            "command": "docker",
+            "args": [
+                "compose",
+                "run",
+                "--rm",
+                "csharp",
+                "sh",
+                "-lc",
+                "dotnet restore Algorithms.Tests/Algorithms.Tests.csproj --locked-mode && dotnet test --no-restore Algorithms.Tests/Algorithms.Tests.csproj --logger \"console;verbosity=detailed\""
+            ],
+            "problemMatcher": []
+        },
+        {
+            "label": "Generate Algorithms",
+            "type": "process",
+            "command": "${workspaceFolder}/scripts/generate-algorithms.sh",
+            "problemMatcher": []
+        },
+        {
+            "label": "Test All",
+            "dependsOn": [
+                "Test PHP",
+                "Test JavaScript",
+                "Test TypeScript",
+                "Test Python",
+                "Test C#"
+            ],
+            "dependsOrder": "sequence",
+            "group": {
+                "kind": "test",
+                "isDefault": false
+            },
+            "problemMatcher": []
+        }
+    ]
+}
