@@ -1,0 +1,35 @@
+name: Tests
+
+on:
+  push:
+    paths:
+      - 'src/**'
+  pull_request:
+    paths:
+      - 'src/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run test suites
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Test PHP
+        run: docker compose run --build --rm php composer test
+
+      - name: Test JavaScript
+        run: docker compose run --rm javascript sh -lc "npm ci && npm test"
+
+      - name: Test TypeScript
+        run: docker compose run --rm typescript sh -lc "npm ci && npm test"
+
+      - name: Test Python
+        run: docker compose run --rm python sh -lc "find . -type f -name 'test_*.py' -print0 | xargs -0 -r -n1 python"
+
+      - name: Test C#
+        run: docker compose run --rm csharp sh -lc 'dotnet restore Algorithms.Tests/Algorithms.Tests.csproj --locked-mode && dotnet test --no-restore Algorithms.Tests/Algorithms.Tests.csproj --logger "console;verbosity=detailed" -p:EnableSourceControlManagerQueries=false'
