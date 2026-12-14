@@ -1,11 +1,11 @@
 {
   "name": "list-algo/php-algorithms",
-  "description": "Algoritmos implementados em PHP",
+  "description": "Algorithms implemented in PHP",
   "version": "1.0.0",
   "require": {
     "php": "8.6.0"
   },
   "scripts": {
-    "test": "@php bubble-sort/bubble-sort.test.php"
+    "test": "find . -type f -name '*.test.php' -print0 | xargs -0 -r -n1 php"
   }
 }
