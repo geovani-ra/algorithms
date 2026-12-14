@@ -122,7 +122,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 		} > "$output_file"
 
 		if (( ${#sources[@]} > 0 )); then
-			implementations["$algorithm|$language"]=1
+			implementations["$algorithm|$language"]="$algorithm/$language.md"
 			printf 'Generated %s from %s\n' "$output_file" "${sources[0]}"
 		else
 			printf 'Generated %s without an implementation\n' "$output_file"
@@ -137,13 +137,13 @@ if (( algorithm_count == 0 )); then
 fi
 
 {
-	printf '# Implementações\n\n'
-	printf '| Algoritmo |'
+	printf '# Implementations\n\n'
+	printf '| Algorithm |'
 	for header in "${language_headers[@]}"; do
 		printf ' %s |' "$header"
 	done
 	printf '\n|'
-	for _ in Algoritmo "${language_headers[@]}"; do
+	for _ in Algorithm "${language_headers[@]}"; do
 		printf '%s|' '---'
 	done
 	printf '\n'
@@ -152,7 +152,7 @@ fi
 		printf '| %s |' "$(to_title_case "$algorithm")"
 		for language in "${languages[@]}"; do
 			if [[ -n "${implementations["$algorithm|$language"]:-}" ]]; then
-				printf ' ✅ |'
+				printf ' [✅](%s) |' "${implementations["$algorithm|$language"]}"
 			else
 				printf ' |'
 			fi
