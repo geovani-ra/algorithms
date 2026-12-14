@@ -8,3 +8,6 @@ Collection of algorithms and data structures implemented in different programmin
 <img alt="Python" src="https://img.shields.io/badge/-Python-3776AB?style=flat-square&logo=python&logoColor=white" />
 <img alt="C#" src="https://img.shields.io/badge/-C%23-239120?style=flat-square&logo=csharp&logoColor=white" />
 
+# Summary
+
+[All Algorithms](algorithms/README.md) 
