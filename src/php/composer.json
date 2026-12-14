@@ -1,0 +1,11 @@
+{
+  "name": "list-algo/php-algorithms",
+  "description": "Algoritmos implementados em PHP",
+  "version": "1.0.0",
+  "require": {
+    "php": "8.6.0"
+  },
+  "scripts": {
+    "test": "@php bubble-sort/bubble-sort.test.php"
+  }
+}
