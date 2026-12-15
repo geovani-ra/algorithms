@@ -10,8 +10,9 @@
                 "run",
                 "--rm",
                 "php",
-                "composer",
-                "test"
+                "sh",
+                "-lc",
+                "composer install --no-interaction --prefer-dist && composer test"
             ],
             "problemMatcher": []
         },

@@ -1,11 +1,14 @@
 {
-  "name": "list-algo/php-algorithms",
-  "description": "Algorithms implemented in PHP",
-  "version": "1.0.0",
-  "require": {
-    "php": "8.6.0"
-  },
-  "scripts": {
-    "test": "find . -type f -name '*.test.php' -print0 | xargs -0 -r -n1 php"
-  }
+    "name": "list-algo/php-algorithms",
+    "description": "Algorithms implemented in PHP",
+    "version": "1.0.0",
+    "require": {
+        "php": "8.6.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5"
+    },
+    "scripts": {
+        "test": "phpunit --do-not-cache-result bubble-sort/BubbleSortTest.php factorial/FactorialTest.php"
+    }
 }

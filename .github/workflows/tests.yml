@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Test PHP
-        run: docker compose run --build --rm php composer test
+        run: docker compose run --build --rm php sh -lc "composer install --no-interaction --prefer-dist && composer test"
 
       - name: Test JavaScript
         run: docker compose run --rm javascript sh -lc "npm ci && npm test"
