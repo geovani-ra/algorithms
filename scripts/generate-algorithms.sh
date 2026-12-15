@@ -8,7 +8,7 @@ source_root="$project_root/src"
 output_root="$project_root/algorithms"
 algorithms_file="$output_root/algorithms.csv"
 readme_file="$output_root/README.md"
-languages=(typescript python php javascript csharp)
+languages=()
 
 declare -A extensions=(
 	[php]="php"
@@ -16,6 +16,7 @@ declare -A extensions=(
 	[typescript]="ts"
 	[python]="py"
 	[csharp]="cs"
+	[java]="java"
 )
 
 declare -A language_names=(
@@ -24,10 +25,27 @@ declare -A language_names=(
 	[typescript]="TypeScript"
 	[python]="Python"
 	[csharp]="C#"
+	[java]="Java"
 )
 
 if [[ ! -f "$algorithms_file" ]]; then
 	printf 'Algorithm CSV not found: %s\n' "$algorithms_file" >&2
+	exit 1
+fi
+
+if [[ ! -d "$source_root" ]]; then
+	printf 'Source directory not found: %s\n' "$source_root" >&2
+	exit 1
+fi
+
+for language_dir in "$source_root"/*/; do
+	[[ -d "$language_dir" ]] || continue
+	language_dir="${language_dir%/}"
+	languages+=("${language_dir##*/}")
+done
+
+if (( ${#languages[@]} == 0 )); then
+	printf 'No language directories found in %s\n' "$source_root" >&2
 	exit 1
 fi
 
@@ -39,6 +57,18 @@ find_sources() {
 		find "$language_dir" \
 			-type d \( -name .git -o -name node_modules -o -name vendor -o -name bin -o -name obj -o -name dist -o -name __pycache__ \) -prune \
 			-o -type f -name "$filename" -print0 |
+			sort -z
+	fi
+}
+
+find_sources_by_stem() {
+	local language_dir="$1"
+	local stem="$2"
+
+	if [[ -d "$language_dir" ]]; then
+		find "$language_dir" \
+			-type d \( -name .git -o -name node_modules -o -name vendor -o -name bin -o -name obj -o -name dist -o -name __pycache__ \) -prune \
+			-o -type f -name "$stem.*" -print0 |
 			sort -z
 	fi
 }
@@ -137,7 +167,8 @@ while IFS= read -r -d '' algorithm; do
 
 		for language in "${languages[@]}"; do
 			language_dir="$source_root/$language"
-			extension="${extensions[$language]}"
+			extension="${extensions[$language]:-$language}"
+			language_name="${language_names[$language]:-$(to_title_case "$language")}"
 			filename="$algorithm.$extension"
 			mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
 
@@ -146,12 +177,20 @@ while IFS= read -r -d '' algorithm; do
 				mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
 			fi
 
-			if (( ${#sources[@]} == 0 )) && [[ "$language" == "csharp" ]]; then
+			if (( ${#sources[@]} == 0 )) && [[ "$language" == "csharp" || "$language" == "java" ]]; then
 				filename="$(to_title_case "$algorithm" | tr -d ' ').$extension"
 				mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
 			fi
 
-			printf '# %s - %s\n\n' "$algorithm_title" "${language_names[$language]}"
+			if (( ${#sources[@]} == 0 )) && [[ -z "${extensions[$language]:-}" ]]; then
+				mapfile -d '' -t sources < <(find_sources_by_stem "$language_dir" "$algorithm")
+				if (( ${#sources[@]} > 0 )); then
+					source_filename="${sources[0]##*/}"
+					extension="${source_filename##*.}"
+				fi
+			fi
+
+			printf '# %s - %s\n\n' "$algorithm_title" "$language_name"
 			if (( ${#sources[@]} > 0 )); then
 				implemented_languages["$algorithm|$language"]=1
 				if (( ${#sources[@]} > 1 )); then
@@ -192,7 +231,7 @@ fi
 				if [[ -n "$languages_cell" ]]; then
 					languages_cell+=", "
 				fi
-				languages_cell+="${language_names[$language]} ✅"
+				languages_cell+="${language_names[$language]:-$(to_title_case "$language")} ✅"
 			fi
 		done
 
