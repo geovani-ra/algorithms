@@ -6,10 +6,9 @@ script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_root="$(cd -- "$script_dir/.." && pwd)"
 source_root="$project_root/src"
 output_root="$project_root/algorithms"
-algorithms_file="$output_root/algorithms.txt"
+algorithms_file="$output_root/algorithms.csv"
 readme_file="$output_root/README.md"
-languages=(php javascript typescript python csharp)
-language_headers=("PHP 8.6.0" "JavaScript (Node 26.0.0)" "TypeScript 5.9.3" "Python 3.15.0" "C# (.NET 10.0.100)")
+languages=(typescript python php javascript csharp)
 
 declare -A extensions=(
 	[php]="php"
@@ -28,7 +27,7 @@ declare -A language_names=(
 )
 
 if [[ ! -f "$algorithms_file" ]]; then
-	printf 'Algorithm list not found: %s\n' "$algorithms_file" >&2
+	printf 'Algorithm CSV not found: %s\n' "$algorithms_file" >&2
 	exit 1
 fi
 
@@ -59,17 +58,56 @@ to_title_case() {
 	printf '%s' "$result"
 }
 
+to_readme_title() {
+	local value="${1//[-_]/ }"
+	printf '%s' "${value^}"
+}
+
+markdown_cell() {
+	local value="$1"
+	value="${value//$'\r'/ }"
+	value="${value//$'\n'/ }"
+	value="${value//|/\\|}"
+	printf '%s' "$value"
+}
+
+csv_data="$(mktemp)"
+trap 'rm -f -- "$csv_data"' EXIT
+python3 - "$algorithms_file" > "$csv_data" <<'PY'
+import csv
+import sys
+
+with open(sys.argv[1], newline="", encoding="utf-8-sig") as csv_file:
+    for row_number, row in enumerate(csv.reader(csv_file), start=1):
+        if not row or all(not value.strip() for value in row):
+            continue
+        if row_number == 1 and row[0].strip().lower() in {
+            "algorithm", "algoritmo", "id", "name", "nome", "nome/id"
+        }:
+            continue
+
+        row += [""] * max(0, 4 - len(row))
+        algorithm, category = row[:2]
+        description = ",".join(row[2:-1])
+        complexity = row[-1]
+        for value in (algorithm, category, description, complexity):
+            sys.stdout.buffer.write(value.encode("utf-8") + b"\0")
+PY
+
 generated=0
 missing=0
 algorithm_count=0
 declare -A seen_algorithms=()
-declare -A implementations=()
-algorithm_names=()
+algorithm_ids=()
+declare -A categories=()
+declare -A descriptions=()
+declare -A complexities=()
+declare -A implemented_languages=()
 
-while IFS= read -r line || [[ -n "$line" ]]; do
-	algorithm="${line#"${line%%[![:space:]]*}"}"
-	algorithm="${algorithm%"${algorithm##*[![:space:]]}"}"
-	[[ -z "$algorithm" || "$algorithm" == \#* ]] && continue
+while IFS= read -r -d '' algorithm; do
+	IFS= read -r -d '' category
+	IFS= read -r -d '' description
+	IFS= read -r -d '' complexity
 
 	if [[ ! "$algorithm" =~ ^[[:alnum:]]+([-_][[:alnum:]]+)*$ ]]; then
 		printf 'Invalid algorithm name in %s: %s\n' "$algorithms_file" "$algorithm" >&2
@@ -81,55 +119,61 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 		exit 1
 	fi
 	seen_algorithms["$algorithm"]=1
-	algorithm_names+=("$algorithm")
+	algorithm_ids+=("$algorithm")
+	categories["$algorithm"]="$category"
+	descriptions["$algorithm"]="$description"
+	complexities["$algorithm"]="$complexity"
 	((algorithm_count += 1))
 	algorithm_title="$(to_title_case "$algorithm")"
+	output_dir="$output_root/$algorithm"
+	output_file="$output_dir/README.md"
+	mkdir -p "$output_dir"
 
-	for language in "${languages[@]}"; do
-		language_dir="$source_root/$language"
-
-		extension="${extensions[$language]}"
-		filename="$algorithm.$extension"
-		mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
-
-		if (( ${#sources[@]} == 0 )) && [[ "$language" == "python" ]]; then
-			filename="${algorithm//-/_}.$extension"
-			mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
+	{
+		printf '# %s\n\n' "$(to_readme_title "$algorithm")"
+		if [[ -n "$description" ]]; then
+			printf '%s\n\n' "$description"
 		fi
 
-		if (( ${#sources[@]} == 0 )) && [[ "$language" == "csharp" ]]; then
-			filename="$(to_title_case "$algorithm" | tr -d ' ').$extension"
+		for language in "${languages[@]}"; do
+			language_dir="$source_root/$language"
+			extension="${extensions[$language]}"
+			filename="$algorithm.$extension"
 			mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
-		fi
 
-		output_dir="$output_root/$algorithm"
-		output_file="$output_dir/$language.md"
-		mkdir -p "$output_dir"
-		{
+			if (( ${#sources[@]} == 0 )) && [[ "$language" == "python" ]]; then
+				filename="${algorithm//-/_}.$extension"
+				mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
+			fi
+
+			if (( ${#sources[@]} == 0 )) && [[ "$language" == "csharp" ]]; then
+				filename="$(to_title_case "$algorithm" | tr -d ' ').$extension"
+				mapfile -d '' -t sources < <(find_sources "$language_dir" "$filename")
+			fi
+
 			printf '# %s - %s\n\n' "$algorithm_title" "${language_names[$language]}"
 			if (( ${#sources[@]} > 0 )); then
+				implemented_languages["$algorithm|$language"]=1
 				if (( ${#sources[@]} > 1 )); then
 					printf 'Multiple sources found for %s/%s; using %s\n' \
 						"$language" "$algorithm" "${sources[0]}" >&2
 				fi
 				printf '```%s\n' "$extension"
 				cat -- "${sources[0]}"
-				printf '\n```\n'
+				printf '\n```\n\n'
 			else
-				printf 'Implementation not available.\n'
+				printf 'Implementation not available.\n\n'
 				((missing += 1))
 			fi
-		} > "$output_file"
+		done
+	} > "$output_file"
 
-		if (( ${#sources[@]} > 0 )); then
-			implementations["$algorithm|$language"]="$algorithm/$language.md"
-			printf 'Generated %s from %s\n' "$output_file" "${sources[0]}"
-		else
-			printf 'Generated %s without an implementation\n' "$output_file"
-		fi
-		((generated += 1))
+	for language in "${languages[@]}"; do
+		rm -f -- "$output_dir/$language.md"
 	done
-done < "$algorithms_file"
+	printf 'Generated %s\n' "$output_file"
+	((generated += 1))
+done < "$csv_data"
 
 if (( algorithm_count == 0 )); then
 	printf 'No algorithms listed in %s\n' "$algorithms_file" >&2
@@ -137,29 +181,30 @@ if (( algorithm_count == 0 )); then
 fi
 
 {
-	printf '# Implementations\n\n'
-	printf '| Algorithm |'
-	for header in "${language_headers[@]}"; do
-		printf ' %s |' "$header"
-	done
-	printf '\n|'
-	for _ in Algorithm "${language_headers[@]}"; do
-		printf '%s|' '---'
-	done
-	printf '\n'
+	printf '# Algorithms\n\n'
+	printf '| Algorithm | Category | Description | Complexity/Time | Languages |\n'
+	printf '|---|---|---|---|---|\n'
 
-	for algorithm in "${algorithm_names[@]}"; do
-		printf '| %s |' "$(to_title_case "$algorithm")"
+	for algorithm in "${algorithm_ids[@]}"; do
+		languages_cell=""
 		for language in "${languages[@]}"; do
-			if [[ -n "${implementations["$algorithm|$language"]:-}" ]]; then
-				printf ' [✅](%s) |' "${implementations["$algorithm|$language"]}"
-			else
-				printf ' |'
+			if [[ -n "${implemented_languages["$algorithm|$language"]:-}" ]]; then
+				if [[ -n "$languages_cell" ]]; then
+					languages_cell+=", "
+				fi
+				languages_cell+="${language_names[$language]} ✅"
 			fi
 		done
-		printf '\n'
+
+		printf '| [%s](%s/README.md) | %s | %s | %s | %s |\n' \
+			"$(to_title_case "$algorithm")" \
+			"$algorithm" \
+			"$(markdown_cell "${categories[$algorithm]}")" \
+			"$(markdown_cell "${descriptions[$algorithm]}")" \
+			"$(markdown_cell "${complexities[$algorithm]}")" \
+			"$languages_cell"
 	done
 } > "$readme_file"
 
 printf 'Generated %s\n' "$readme_file"
-printf 'Generated %d markdown files; %d implementation(s) missing.\n' "$generated" "$missing"
+printf 'Generated %d algorithm README(s); %d implementation(s) missing.\n' "$generated" "$missing"
