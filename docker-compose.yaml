@@ -48,6 +48,13 @@ services:
       - .:/workspace
       - pip_cache:/root/.cache/pip
 
+  java:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /workspace/src/java
+    volumes:
+      - .:/workspace
+      - maven_cache:/root/.m2
+
 volumes:
   php_vendor:
   composer_cache:
@@ -55,3 +62,4 @@ volumes:
   typescript_node_modules:
   nuget_cache:
   pip_cache:
+  maven_cache:

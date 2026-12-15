@@ -33,3 +33,6 @@ jobs:
 
       - name: Test C#
         run: docker compose run --rm csharp sh -lc 'dotnet restore Algorithms.Tests/Algorithms.Tests.csproj --locked-mode && dotnet test --no-restore Algorithms.Tests/Algorithms.Tests.csproj --logger "console;verbosity=detailed" -p:EnableSourceControlManagerQueries=false'
+
+      - name: Test Java
+        run: docker compose run --rm java mvn test
