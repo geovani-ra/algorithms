@@ -9,6 +9,6 @@
         "phpunit/phpunit": "^12.5"
     },
     "scripts": {
-        "test": "phpunit --do-not-cache-result bubble-sort/BubbleSortTest.php factorial/FactorialTest.php"
+        "test": "phpunit --do-not-cache-result"
     }
 }

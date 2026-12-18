@@ -2,17 +2,19 @@
 
 declare(strict_types=1);
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/bubble-sort.php';
 
 final class BubbleSortTest extends TestCase
 {
-    #[DataProvider('provideSortingCases')]
-    public function testSortsValues(array $input, array $expected): void
+    public function testSortsValues(): void
     {
-        self::assertSame($expected, bubbleSort($input));
+        foreach (self::provideSortingCases() as $case => [$input, $expected]) {
+            self::assertSame($expected, bubbleSort($input), $case);
+        }
+
+        fwrite(STDOUT, "Bubble sort (PHP): passed\n");
     }
 
     public static function provideSortingCases(): iterable
