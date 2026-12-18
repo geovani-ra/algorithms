@@ -13,10 +13,7 @@ export function selectionSort(values) {
 		}
 
 		if (minIndex !== sortPartIndex) {
-			let temp = result[sortPartIndex];
-
-			result[sortPartIndex] = result[minIndex];
-			result[minIndex] = temp;
+			[result[sortPartIndex], result[minIndex]] = [result[minIndex], result[sortPartIndex]];
 		}
 	}
 
