@@ -4,15 +4,9 @@ on:
   push:
     paths:
       - 'src/**'
-      - '.github/workflows/tests.yml'
-      - 'docker-compose.yaml'
-      - 'docker/**'
   pull_request:
     paths:
       - 'src/**'
-      - '.github/workflows/tests.yml'
-      - 'docker-compose.yaml'
-      - 'docker/**'
 
 permissions:
   contents: read
