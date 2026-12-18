@@ -116,11 +116,11 @@ with open(sys.argv[1], newline="", encoding="utf-8-sig") as csv_file:
         }:
             continue
 
-        row += [""] * max(0, 4 - len(row))
+        row += [""] * max(0, 6 - len(row))
         algorithm, category = row[:2]
-        description = ",".join(row[2:-1])
-        complexity = row[-1]
-        for value in (algorithm, category, description, complexity):
+        description = ",".join(row[2:-3])
+        best_case, worst_case, auxiliary_space = row[-3:]
+        for value in (algorithm, category, description, best_case, worst_case, auxiliary_space):
             sys.stdout.buffer.write(value.encode("utf-8") + b"\0")
 PY
 
@@ -131,13 +131,17 @@ declare -A seen_algorithms=()
 algorithm_ids=()
 declare -A categories=()
 declare -A descriptions=()
-declare -A complexities=()
+declare -A best_cases=()
+declare -A worst_cases=()
+declare -A auxiliary_spaces=()
 declare -A implemented_languages=()
 
 while IFS= read -r -d '' algorithm; do
 	IFS= read -r -d '' category
 	IFS= read -r -d '' description
-	IFS= read -r -d '' complexity
+	IFS= read -r -d '' best_case
+	IFS= read -r -d '' worst_case
+	IFS= read -r -d '' auxiliary_space
 
 	if [[ ! "$algorithm" =~ ^[[:alnum:]]+([-_][[:alnum:]]+)*$ ]]; then
 		printf 'Invalid algorithm name in %s: %s\n' "$algorithms_file" "$algorithm" >&2
@@ -152,7 +156,9 @@ while IFS= read -r -d '' algorithm; do
 	algorithm_ids+=("$algorithm")
 	categories["$algorithm"]="$category"
 	descriptions["$algorithm"]="$description"
-	complexities["$algorithm"]="$complexity"
+	best_cases["$algorithm"]="$best_case"
+	worst_cases["$algorithm"]="$worst_case"
+	auxiliary_spaces["$algorithm"]="$auxiliary_space"
 	((algorithm_count += 1))
 	algorithm_title="$(to_title_case "$algorithm")"
 	output_dir="$output_root/$algorithm"
@@ -221,8 +227,8 @@ fi
 
 {
 	printf '# Algorithms\n\n'
-	printf '| Algorithm | Category | Description | Complexity/Time | Languages |\n'
-	printf '|---|---|---|---|---|\n'
+	printf '| Algorithm | Category | Description | Languages | Best-case Time | Worst-case Time | Auxiliary Space |\n'
+	printf '|---|---|---|---|---|---|---|\n'
 
 	for algorithm in "${algorithm_ids[@]}"; do
 		languages_cell=""
@@ -235,13 +241,15 @@ fi
 			fi
 		done
 
-		printf '| [%s](%s/README.md) | %s | %s | %s | %s |\n' \
+		printf '| [%s](%s/README.md) | %s | %s | %s | %s | %s | %s |\n' \
 			"$(to_title_case "$algorithm")" \
 			"$algorithm" \
 			"$(markdown_cell "${categories[$algorithm]}")" \
 			"$(markdown_cell "${descriptions[$algorithm]}")" \
-			"$(markdown_cell "${complexities[$algorithm]}")" \
-			"$languages_cell"
+			"$languages_cell" \
+			"$(markdown_cell "${best_cases[$algorithm]}")" \
+			"$(markdown_cell "${worst_cases[$algorithm]}")" \
+			"$(markdown_cell "${auxiliary_spaces[$algorithm]}")"
 	done
 } > "$readme_file"
 
